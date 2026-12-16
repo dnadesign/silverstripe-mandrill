@@ -37,6 +37,7 @@ use SilverStripe\Security\DefaultAdminService;
 use SilverStripe\Security\Permission;
 use SilverStripe\Security\PermissionProvider;
 use SilverStripe\Security\Security;
+use SilverStripe\Security\SecurityToken;
 use SilverStripe\SiteConfig\SiteConfig;
 use SilverStripe\View\ArrayData;
 use Symbiote\GridFieldExtensions\GridFieldTitleHeader;
@@ -116,7 +117,7 @@ class MandrillAdmin extends LeftAndMain implements PermissionProvider
 
     public function send_test($request)
     {
-        if (!$this->CanConfigureApi()) {
+        if (!$this->CanConfigureApi() || !SecurityToken::inst()->checkRequest($request)) {
             return $this->httpError(404);
         }
         $service = DefaultAdminService::create();
@@ -572,7 +573,7 @@ class MandrillAdmin extends LeftAndMain implements PermissionProvider
      */
     public function CanConfigureApi()
     {
-        return Permission::check('ADMIN') || Director::isDev();
+        return Permission::check('ADMIN');
     }
 
     /**
@@ -653,7 +654,7 @@ class MandrillAdmin extends LeftAndMain implements PermissionProvider
             'bad'
         )));
         $fields->push(new LiteralField('doInstallHook', $this->ButtonHelper(
-            $this->Link('doInstallHook'),
+            SecurityToken::inst()->addToUrl($this->Link('doInstallHook')),
             _t('MandrillAdmin.DOINSTALL_WEBHOOK', 'Install webhook')
         )));
         return $fields;
@@ -665,7 +666,7 @@ class MandrillAdmin extends LeftAndMain implements PermissionProvider
      */
     public function doInstallHook()
     {
-        if (!$this->CanConfigureApi()) {
+        if (!$this->CanConfigureApi() || !SecurityToken::inst()->checkRequest($this->getRequest())) {
             return $this->redirectBack();
         }
 
@@ -697,7 +698,7 @@ class MandrillAdmin extends LeftAndMain implements PermissionProvider
             'good'
         )));
         $fields->push(new LiteralField('doUninstallHook', $this->ButtonHelper(
-            $this->Link('doUninstallHook'),
+            SecurityToken::inst()->addToUrl($this->Link('doUninstallHook')),
             _t('MandrillAdmin.DOUNINSTALL_WEBHOOK', 'Uninstall webhook'),
             true
         )));
@@ -705,15 +706,13 @@ class MandrillAdmin extends LeftAndMain implements PermissionProvider
     }
 
     /**
-     * @param array $data
-     * @param Form $form
      * @return HTTPResponse
      * @throws Exception
      * @throws InvalidArgumentException
      */
-    public function doUninstallHook($data, Form $form)
+    public function doUninstallHook()
     {
-        if (!$this->CanConfigureApi()) {
+        if (!$this->CanConfigureApi() || !SecurityToken::inst()->checkRequest($this->getRequest())) {
             return $this->redirectBack();
         }
 

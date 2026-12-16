@@ -67,14 +67,11 @@ MandrillController provides 4 extensions points:
 -   updateHandleMessageEvent
 
 It's recommended that you ensure requests are coming from Mailchimp Transactional rather than an imitator.
-Webhook authentication is disabled by default but you can enable webhook authentication through the config layer like so:
+Webhook authentication is enabled by default. Every event must carry a valid
+`X-Mandrill-Signature`, and requests are rejected with a 403 when the signature
+is wrong or no webhook key is set.
 
-```
-LeKoala\Mandrill\MandrillController:
-  webhook_auth_enabled: true
-```
-
-You'll need your webhook authentication key which you can view and reset from the (Webhooks)[https://mandrillapp.com/settings/webhooks] page in your account.
+You'll need your webhook authentication key which you can view and reset from the [Webhooks](https://mandrillapp.com/settings/webhooks) page in your account.
 Add your key using the config layer or `.env` file.
 
 via config
@@ -86,6 +83,13 @@ LeKoala\Mandrill\MandrillController:
 via .env file
 ```
 MANDRILL_WEBHOOK_KEY=YOUR_KEY
+```
+
+To accept unsigned events (the old behaviour), opt out explicitly:
+
+```
+LeKoala\Mandrill\MandrillController:
+  webhook_auth_enabled: false
 ```
 
 # Migration from Swift Mailer

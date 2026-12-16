@@ -33,7 +33,7 @@ class MandrillController extends Controller
         'incoming',
     ];
 
-    private static $webhook_auth_enabled = false;
+    private static $webhook_auth_enabled = true;
 
     /**
      * Inject public dependencies into the controller
@@ -59,8 +59,6 @@ class MandrillController extends Controller
      */
     public function incoming(HTTPRequest $req)
     {
-        $generatedSignature = $this->generateSignature($req->postVars());
-        $mandrillSignature = $req->getHeader('X-Mandrill-Signature');
         $json = $req->postVar('mandrill_events');
 
         // By default, return a valid response
@@ -68,13 +66,13 @@ class MandrillController extends Controller
         $response->setStatusCode(200);
         $response->setBody('');
 
-        //make sure the generated signature matches the X-Mandrill-Signature header
-        if (self::config()->webhook_auth_enabled && $generatedSignature !== $mandrillSignature) {
+        // Mandrill checks the url with an empty request when the webhook is added
+        if (!$json) {
             return $response;
         }
 
-        if (!$json) {
-            return $response;
+        if (self::config()->webhook_auth_enabled && !$this->hasValidSignature($req)) {
+            return $response->setStatusCode(403);
         }
 
         $events = json_decode($json);
@@ -153,6 +151,16 @@ class MandrillController extends Controller
         }
 
         return $key;
+    }
+
+    protected function hasValidSignature(HTTPRequest $req): bool
+    {
+        if (!$this->getWebHookKey()) {
+            return false;
+        }
+        $signature = (string) $req->getHeader('X-Mandrill-Signature');
+
+        return hash_equals($this->generateSignature($req->postVars()), $signature);
     }
 
     /**
